@@ -2,12 +2,12 @@ use crate::{
     CELL_SIZE,
     GRID_SIZE,
     Draw,
-    Game,
+    GameGrid,
 };
 
 use raylib::prelude::*;
 
-const REDNESS_MULTIPLIER: u8 = 50;
+const COLOUR_MULTIPLIER: u8 = 50;
 
 #[derive(Clone, Copy, Default, Debug)]
 pub struct Cell {
@@ -31,12 +31,12 @@ impl Cell {
      
         // The more generations this cell has been alive in a row,
         // the more red it gets.
-        let redness = self.generations_alive.saturating_mul(REDNESS_MULTIPLIER);
+        let colour_factor = self.generations_alive.saturating_mul(COLOUR_MULTIPLIER);
         
-        d.draw_rectangle(x, y, CELL_SIZE as i32, CELL_SIZE as i32, Color::new(255, 255 - redness, 255 - redness, 255));
+        d.draw_rectangle(x, y, CELL_SIZE as i32, CELL_SIZE as i32, Color::new(255 - colour_factor, 255, 255 - colour_factor, 255));
     }
 
-    pub fn tick(&mut self, game: Game, d: &mut Draw) {
+    pub fn tick(&mut self, game: GameGrid, d: &mut Draw) {
         if self.alive {
             self.generations_alive = self.generations_alive.saturating_add(1);
             self.draw(d);
@@ -63,7 +63,7 @@ impl Cell {
         self.alive = false;
     }
 
-    fn alive_neighbours(&self, game: Game) -> usize {
+    fn alive_neighbours(&self, game: GameGrid) -> usize {
         let mut alive_count = 0;
         let (cell_x, cell_y) = self.position;
 
