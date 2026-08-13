@@ -7,6 +7,7 @@ use raylib::prelude::KeyboardKey::*;
 use raylib::prelude::*;
 use crate::cell::Cell;
 use crate::ui::{Mode, draw_menu};
+use crate::level_maker::level_maker;
 
 const WIDTH: usize = 700;
 const HEIGHT: usize = 700;
@@ -20,9 +21,12 @@ type GameGrid = [[Cell; GRID_SIZE]; GRID_SIZE];
 mod cell;
 mod patterns;
 mod ui;
+mod level_maker;
 
 enum State {
     Menu,
+    Pause,
+    LevelMaker,
     Run,
 }
 
@@ -52,11 +56,11 @@ impl Game {
                 match mode {
                     Mode::Random => {
                         let is_alive = rand::random();
-                        *cell = Cell::new(is_alive, (x, y));
+                        cell.set_state(is_alive);
                         once.call_once(|| sub_title = "random");
                     },
                     Mode::Example(example) => {
-                        *cell = Cell::new(example.get().contains(&(x, y)), (x, y));
+                        cell.set_state(example.get().contains(&(x, y)));
                         once.call_once(|| sub_title = example.display_simple());
                     }
                 }   
@@ -64,8 +68,32 @@ impl Game {
         }
         self.sub_title(sub_title);
     }
+
+    fn draw_only(&self, d: &mut Draw) {
+        for row in self.grid {
+            for cell in row {
+                cell.draw(d);
+            }
+        }
+    }
     
     fn tick(&mut self, d: &mut Draw) {
+        key_down! {
+            d,
+            KEY_ESCAPE => {
+                self.menu();
+                d.set_target_fps(60);  
+                return;
+            }
+            KEY_SPACE => {
+                self.pause();
+                d.set_target_fps(60);
+                return;
+            }
+        }
+        
+        d.clear_background(Color::BLACK);
+        
         let grid_copy = self.grid;
         let grid = &mut self.grid;
         for row in grid {
@@ -75,13 +103,10 @@ impl Game {
         }
         gen_grid(d);
 
-        key_down! {
-            d,
-            KEY_ESCAPE => {
-                self.menu();
-                d.set_target_fps(60);  
-            }
-        }
+    }
+
+    pub fn clear(&mut self) {
+        self.grid = blank_game();
     }
 
     pub fn sub_title(&mut self, new: impl Into<String>) {
@@ -90,6 +115,13 @@ impl Game {
 
     pub fn menu(&mut self) {
         self.state = State::Menu;
+    }
+
+    pub fn pause(&mut self) {
+        self.state = State::Pause;
+    }
+    pub fn level_maker(&mut self) {
+        self.state = State::LevelMaker;
     }
 
     pub fn run(&mut self) {
@@ -129,17 +161,37 @@ fn main() {
     while !rl.window_should_close() {
         rl.set_window_title(&thread, &format!("Game of Life - {}", game.sub_title));
         let mut draw = rl.begin_drawing(&thread);
-        draw.clear_background(Color::BLACK);
 
         match game.state {
             State::Menu => draw_menu(&mut draw, &mut game),
+            State::Pause => handle_pause(&mut draw, &mut game),
+            State::LevelMaker => level_maker(&mut draw, &mut game),
             State::Run => game.tick(&mut draw),
         }
     }
 }
 
-#[inline]
+fn handle_pause(d: &mut Draw, game: &mut Game) {
+    d.clear_background(Color::BLACK);
+    game.draw_only(d);
+    gen_grid(d);
+    
+    key_down! {
+        d,
+        KEY_SPACE => {
+            game.run();
+            d.set_target_fps(game.run_fps);
+        }
+    }
+}
+
 fn blank_game() -> GameGrid {
-    [[Cell::default(); GRID_SIZE]; GRID_SIZE]
+    let mut grid = [[Cell::default(); GRID_SIZE]; GRID_SIZE];
+    for (y, row) in grid.iter_mut().enumerate() {
+        for (x, cell) in row.iter_mut().enumerate() {
+            cell.set_pos(x, y);
+        }
+    }
+    grid
 }
 

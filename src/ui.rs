@@ -7,7 +7,6 @@ use crate::patterns::*;
 pub enum Mode {
     Random,
     Example(Patterns),
-    // Custom TODO
 }
 
 #[macro_export]
@@ -32,7 +31,11 @@ pub fn draw_menu(d: &mut Draw, game: &mut Game) {
         d.set_target_fps(game.run_fps);
         game.run();
     };
-    
+
+    game.clear();
+
+    d.clear_background(Color::BLACK);
+
     d.draw_text("1. Random", left_padding, top_padding, font_size, Color::RAYWHITE);
 
     let examples = Patterns::get_all();
@@ -42,6 +45,7 @@ pub fn draw_menu(d: &mut Draw, game: &mut Game) {
 
     d.draw_text("Hold ESC - Menu :: Q - Exit", left_padding, HEIGHT as i32 - top_padding - small_font, small_font, Color::RAYWHITE);
     d.draw_text(&format!("< Target FPS: {} >", game.run_fps), left_padding, HEIGHT as i32 - top_padding*2 - small_font*2, small_font, Color::RAYWHITE);
+    d.draw_text("0. Custom Level", left_padding, HEIGHT as i32 - top_padding*2 - font_size*8, font_size, Color::RAYWHITE);
 
     key_down! {
         d,
@@ -94,6 +98,10 @@ pub fn draw_menu(d: &mut Draw, game: &mut Game) {
             let example = examples[6];
             game.init(Mode::Example(example));
             run(d, game);
+        }
+        KEY_ZERO => {
+            game.level_maker();
+            game.sub_title("Level Maker");
         }
     }
 }

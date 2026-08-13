@@ -17,15 +17,9 @@ pub struct Cell {
 }
 
 impl Cell {    
-    pub fn new(alive: bool, position: (usize, usize)) -> Self {
-        Self {
-            alive,
-            position,
-            generations_alive: 0,
-        }
-    }
-
-    fn draw(&self, d: &mut Draw) {
+    pub fn draw(&self, d: &mut Draw) {
+        if !self.alive { return; }
+        
         let (a, b) = self.position;
         let (x, y) = (a as i32 * CELL_SIZE as i32, b as i32 * CELL_SIZE as i32);
      
@@ -54,12 +48,24 @@ impl Cell {
         }
 
     }
+    
+    pub fn set_pos(&mut self, x: usize, y: usize) {
+        self.position = (x, y);
+    }
 
-    fn revive(&mut self) {
+    pub fn set_state(&mut self, is_alive: bool) {
+        self.alive = is_alive;
+    }
+
+    pub fn flip_state(&mut self) {
+        self.alive = !self.alive;
+    }
+
+    pub fn revive(&mut self) {
         self.alive = true;
     }
 
-    fn die(&mut self) {
+    pub fn die(&mut self) {
         self.alive = false;
     }
 
