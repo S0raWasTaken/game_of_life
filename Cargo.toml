@@ -6,3 +6,5 @@ edition = "2024"
 [dependencies]
 rand = "0.10.2"
 raylib = { version = "6.0.0", features = ["opengl_21"] }
+rfd = "0.17.2"
+wincode = "0.6.1"

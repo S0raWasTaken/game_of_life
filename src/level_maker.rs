@@ -2,15 +2,19 @@ use raylib::prelude::*;
 use raylib::prelude::KeyboardKey::*;
 use raylib::prelude::MouseButton::MOUSE_BUTTON_LEFT;
 
-use crate::{Game, Draw, CELL_SIZE, GRID_SIZE, key_down, gen_grid};
+use crate::{Game, Draw, CELL_SIZE, GRID_SIZE, key_down, gen_grid, WIDTH, HEIGHT};
+use crate::save::{save_pattern, load_pattern};
+use crate::ui;
 
 pub fn level_maker(d: &mut Draw, game: &mut Game) {
-    d.clear_background(Color::BLACK);
+    d.clear_background(ui::CONFIG.background);
 
     game.draw_only(d);
     click_detection(d, game);
     
     gen_grid(d);
+    overlay(d);
+    
     key_down! {
         d,
         KEY_ENTER => {
@@ -22,7 +26,31 @@ pub fn level_maker(d: &mut Draw, game: &mut Game) {
             game.menu();
             game.sub_title("Menu");
         }
+        KEY_ONE => {
+            println!("Attempting save");
+            save_pattern(game.save());
+        }
+        KEY_TWO => {
+            let Some(pattern) = load_pattern() else { return; };
+            game.load(&pattern);
+        }
     }
+}
+
+fn overlay(d: &mut Draw) {
+    let left_padding = ui::CONFIG.left_padding;
+    let top_padding = ui::CONFIG.top_padding;
+    let font_size = ui::CONFIG.small_font;
+    let colour = ui::CONFIG.faded_foreground;
+
+    let width = WIDTH as i32;
+    let height = HEIGHT as i32;
+    d.draw_line(0, height/2, width, height/2, Color::RED);
+    d.draw_line(width/2, 0, width/2, height, Color::RED);
+
+    d.draw_text("1 - Save", left_padding, top_padding, font_size, colour);
+    d.draw_text("2 - Load", left_padding, top_padding*2 + font_size, font_size, colour);
+    d.draw_text("Enter - Play", left_padding, top_padding*2 + font_size * 3, font_size, colour);
 }
 
 fn click_detection(d: &mut Draw, game: &mut Game) {

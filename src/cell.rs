@@ -6,10 +6,11 @@ use crate::{
 };
 
 use raylib::prelude::*;
+use std::collections::HashSet;
 
 const COLOUR_MULTIPLIER: u8 = 50;
 
-#[derive(Clone, Copy, Default, Debug)]
+#[derive(Clone, Copy, Default, Debug, Eq, Hash, PartialEq)]
 pub struct Cell {
     pub alive: bool,
     pub position: (usize, usize),
@@ -67,6 +68,47 @@ impl Cell {
 
     pub fn die(&mut self) {
         self.alive = false;
+    }
+
+    pub fn add_neighbours_to_group(&self, group: &mut HashSet<(usize, usize)>) {
+        let (cell_x, cell_y) = self.position;
+
+        let has_left = cell_x > 0;
+        let has_right = cell_x < GRID_SIZE-1;
+        let has_up = cell_y > 0;
+        let has_down = cell_y < GRID_SIZE-1;
+
+        if has_left {
+            group.insert((cell_x -1, cell_y));
+        }
+
+        if has_right {
+            group.insert((cell_x +1, cell_y));
+        }
+
+        if has_up {
+            group.insert((cell_x, cell_y -1));
+        }
+
+        if has_down {
+            group.insert((cell_x, cell_y +1));
+        }
+
+        if has_left && has_up {
+            group.insert((cell_x -1, cell_y -1));
+        }
+        
+        if has_right && has_up {
+            group.insert((cell_x +1, cell_y -1));
+        }
+
+        if has_left && has_down {
+            group.insert((cell_x -1, cell_y +1));
+        }
+
+        if has_right && has_down {
+            group.insert((cell_x +1, cell_y +1));
+        }
     }
 
     fn alive_neighbours(&self, game: GameGrid) -> usize {
